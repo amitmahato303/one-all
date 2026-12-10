@@ -1,48 +1,29 @@
-import app from "./app.js";
 
-import { env } from "./config/env.js";
+import express from "express";
+import dotenv from "dotenv";
+import connectDB from "./config/database.js";
 
-import {
-  connectDatabase,
-  disconnectDatabase
-} from "./config/database.js";
+dotenv.config();
 
-let server;
+const app = express();
 
-async function startServer() {
+app.use(express.json());
+
+// Keep your existing health check and API routes here.
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
   try {
-    await connectDatabase();
+    await connectDB();
 
-    server = app.listen(env.port, () => {
-      console.log(
-        `OneForAll API running at http://localhost:${env.port}`
-      );
-
-      console.log(
-        `Health check: http://localhost:${env.port}/api/v1/health`
-      );
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);
   }
-}
-
-async function shutdown(signal) {
-  console.log(`${signal} received. Shutting down...`);
-
-  if (server) {
-    server.close(async () => {
-      await disconnectDatabase();
-      process.exit(0);
-    });
-  } else {
-    await disconnectDatabase();
-    process.exit(0);
-  }
-}
-
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+};
 
 startServer();
